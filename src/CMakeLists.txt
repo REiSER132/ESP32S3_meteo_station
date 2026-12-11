@@ -1,0 +1,13 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "i2c_bus.c"
+        "ssd1306.c"
+        "aht20.c"
+        "bmp280.c"
+        "anime_ui.c"
+        "net_mqtt.c"
+    INCLUDE_DIRS
+        "."
+        "../include"
+)

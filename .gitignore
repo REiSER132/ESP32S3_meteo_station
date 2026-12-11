@@ -1,5 +1,15 @@
 # Local credentials & secrets
+include/secrets.h
+micropython/secrets.py
 secrets.py
+
+# PlatformIO / ESP-IDF build artifacts
+.pio/
+build/
+sdkconfig
+sdkconfig.*
+dependencies.lock
+managed_components/
 
 # Python / MicroPython cache
 __pycache__/
