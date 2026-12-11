@@ -128,7 +128,7 @@ esp_err_t ssd1306_init(void) {
         0xD5, 0xF0,       // Max oscillator freq for crisp 60 FPS refresh (zero flicker)
         0xD9, 0xF1,       // Pre-charge period
         0xDB, 0x30,       // VCOMH deselect
-        0x81, 0xFF,       // Max brightness/contrast
+        0x81, 0x90,       // Balanced brightness/contrast (preserves OLED lifespan)
         0xA4,             // Entire display follows RAM
         0xA6,             // Normal (non-inverted)
         0x8D, 0x14,       // Enable charge pump

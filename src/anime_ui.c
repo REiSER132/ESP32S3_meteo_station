@@ -291,13 +291,20 @@ void anime_ui_render(const sara_state_t *st, int hour, int minute, int second, u
         s_anim.next_caption_ms = now_ms + 7500;
     }
 
+    // Subtle anti-burn-in pixel shift (+/- 1 px every 2 minutes)
+    static const int8_t shift_x_tbl[4] = {0, 1, 0, -1};
+    static const int8_t shift_y_tbl[4] = {0, 0, 1, 0};
+    uint32_t shift_idx = (now_ms / 120000U) & 3U;
+    int sx_off = shift_x_tbl[shift_idx];
+    int sy_off = shift_y_tbl[shift_idx];
+
     // Gentle idle breathing bob
     int bob_y = (int)roundf(sinf(t_sec * (mood == MOOD_SLEEPING ? 1.4f : 2.6f)) * 1.3f);
     int jitter_x = (mood == MOOD_COLD) ? ((now_ms / 45) % 2 ? 1 : -1) : 0;
 
-    int eye_lx = 19 + jitter_x;
-    int eye_rx = 51 + jitter_x;
-    int eye_y  = 23 + bob_y;
+    int eye_lx = 19 + jitter_x + sx_off;
+    int eye_rx = 51 + jitter_x + sx_off;
+    int eye_y  = 23 + bob_y + sy_off;
 
     const char *caption = s_happy_captions[s_anim.caption_idx];
 
@@ -458,26 +465,27 @@ void anime_ui_render(const sara_state_t *st, int hour, int minute, int second, u
     // =====================================================
     // VERTICAL DIVIDER (x = 72)
     // =====================================================
-    ssd1306_vline(72, 0, 64, true);
+    ssd1306_vline(72 + sx_off, 0, 64, true);
 
     // =====================================================
     // RIGHT PANEL (x = 74..127, 54 px = 9 chars): TELEMETRY
     // =====================================================
     char line[16];
+    int rx = 75 + sx_off;
 
-    // Row 0: Inverted Header (Live NTP Clock HH:MM or S.A.R.A.) + alive heartbeat spinner
-    ssd1306_fill_rect(74, 0, 54, 9, true);
+    // Row 0: Clean non-inverted Clock HH:MM (avoids OLED burn-in & hides old S.A.R.A. ghost!) + alive heartbeat
     if (st->ntp_synced) {
         char sep = ((now_ms / 500) % 2 == 0) ? ':' : ' ';
-        snprintf(line, sizeof(line), " %02d%c%02d", hour, sep, minute);
+        snprintf(line, sizeof(line), "%02d%c%02d", hour, sep, minute);
     } else {
         snprintf(line, sizeof(line), "S.A.R.A");
     }
-    ssd1306_text(75, 1, line, false);
+    ssd1306_text(rx + 2, 1 + sy_off, line, true);
+    ssd1306_hline(74 + sx_off, 9 + sy_off, 54, true);
 
     // Live 60 FPS heartbeat dot in top-right of header (bounces smoothly so you always know MCU is alive!)
-    int hb_y = 2 + (int)roundf((sinf(t_sec * 8.0f) + 1.0f) * 2.0f);
-    ssd1306_fill_rect(123, hb_y, 3, 2, false);
+    int hb_y = 2 + sy_off + (int)roundf((sinf(t_sec * 8.0f) + 1.0f) * 2.0f);
+    ssd1306_fill_rect(123 + sx_off, hb_y, 3, 2, true);
 
     // Row 1 (y=11): Temperature
     if (st->aht_ok || st->bmp_ok) {
@@ -485,7 +493,7 @@ void anime_ui_render(const sara_state_t *st, int hour, int minute, int second, u
     } else {
         snprintf(line, sizeof(line), "T:--.-C");
     }
-    ssd1306_text(75, 11, line, true);
+    ssd1306_text(rx, 11 + sy_off, line, true);
 
     // Row 2 (y=20): Humidity
     if (st->aht_ok) {
@@ -493,7 +501,7 @@ void anime_ui_render(const sara_state_t *st, int hour, int minute, int second, u
     } else {
         snprintf(line, sizeof(line), "H:--.-%%");
     }
-    ssd1306_text(75, 20, line, true);
+    ssd1306_text(rx, 20 + sy_off, line, true);
 
     // Row 3 (y=29): Pressure in mmHg (or hPa alternating every 6s)
     if (st->bmp_ok) {
@@ -505,7 +513,7 @@ void anime_ui_render(const sara_state_t *st, int hour, int minute, int second, u
     } else {
         snprintf(line, sizeof(line), "P:---mm");
     }
-    ssd1306_text(75, 29, line, true);
+    ssd1306_text(rx, 29 + sy_off, line, true);
 
     // Row 4 (y=38): 1-Hour Barometric Delta (Headache Oracle!)
     if (st->bmp_ok) {
@@ -513,7 +521,7 @@ void anime_ui_render(const sara_state_t *st, int hour, int minute, int second, u
     } else {
         snprintf(line, sizeof(line), "dP:----");
     }
-    ssd1306_text(75, 38, line, true);
+    ssd1306_text(rx, 38 + sy_off, line, true);
 
     // Row 5 (y=47): Alternates Dew Point / BMP Temp / Live FPS
     uint32_t sub_page = (now_ms / 5000) % 3;
@@ -524,16 +532,16 @@ void anime_ui_render(const sara_state_t *st, int hour, int minute, int second, u
     } else {
         snprintf(line, sizeof(line), "FPS:%2lu", (unsigned long)st->fps);
     }
-    ssd1306_text(75, 47, line, true);
+    ssd1306_text(rx, 47 + sy_off, line, true);
 
     // Row 6 (y=56): Status bar (Wi-Fi RSSI bars + MQTT + live tick bar)
-    ssd1306_hline(74, 54, 54, true);
-    draw_wifi_bars(75, 56, st->wifi_connected, st->wifi_rssi);
-    ssd1306_text(86, 56, st->mqtt_connected ? "MQ:OK" : "MQ:--", true);
+    ssd1306_hline(74 + sx_off, 54 + sy_off, 54, true);
+    draw_wifi_bars(rx, 56 + sy_off, st->wifi_connected, st->wifi_rssi);
+    ssd1306_text(86 + sx_off, 56 + sy_off, st->mqtt_connected ? "MQ:OK" : "MQ:--", true);
 
     // Tiny live frame-activity pixel at bottom-right (120..127)
-    int pulse_x = 119 + (int)((now_ms / 80) % 8);
-    ssd1306_fill_rect(pulse_x, 60, 2, 2, true);
+    int pulse_x = 119 + sx_off + (int)((now_ms / 80) % 8);
+    ssd1306_fill_rect(pulse_x, 60 + sy_off, 2, 2, true);
 
     (void)second;
 }
