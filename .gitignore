@@ -1,0 +1,13 @@
+# Local credentials & secrets
+secrets.py
+
+# Python / MicroPython cache
+__pycache__/
+*.py[cod]
+*.mpy
+
+# Editors & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
