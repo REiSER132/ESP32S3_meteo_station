@@ -4,11 +4,17 @@
 #include <stdint.h>
 
 // --- ESP32-WROOM DevKit V1 (30-pin) Hardware Pins ---
-#define I2C_PORT_NUM       0
-#define I2C_SDA_PIN        21
-#define I2C_SCL_PIN        22
-#define I2C_OLED_FREQ_HZ   800000   // 800 kHz for 60 FPS OLED on ESP32-WROOM
-#define I2C_SENSOR_FREQ_HZ 400000   // 400 kHz datasheet max for AHT20 & BMP280
+// Bus 0: Dedicated high-speed I2C for 60 FPS OLED
+#define I2C_OLED_PORT      0
+#define I2C_OLED_SDA_PIN   21
+#define I2C_OLED_SCL_PIN   22
+#define I2C_OLED_FREQ_HZ   800000   // 800 kHz for 60+ FPS OLED
+
+// Bus 1: Dedicated noise-tolerant I2C for AHT20 + BMP280
+#define I2C_SENS_PORT      1
+#define I2C_SENS_SDA_PIN   18
+#define I2C_SENS_SCL_PIN   19
+#define I2C_SENS_FREQ_HZ   100000   // 100 kHz rock-solid even on long DuPont wires
 
 // I2C Addresses
 #define OLED_I2C_ADDR      0x3C
