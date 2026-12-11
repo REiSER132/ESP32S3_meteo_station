@@ -158,7 +158,10 @@ void ssd1306_set_contrast(uint8_t contrast) {
 }
 
 esp_err_t ssd1306_flush(void) {
-    // Address window stays 0..127 / 0..7 in horizontal mode, so we blast all 1024 bytes in 1 I2C burst (~9 ms @ 1 MHz)
+    // Always re-lock column (0..127) and page (0..7) pointers before each frame
+    // so any transient I2C noise auto-recovers on the very next frame (16 ms later)!
+    static const uint8_t reset_win[] = {0x00, 0x21, 0x00, 0x7F, 0x22, 0x00, 0x07};
+    i2c_bus_write(OLED_I2C_ADDR, reset_win, sizeof(reset_win));
     return i2c_bus_write(OLED_I2C_ADDR, s_tx_buf, sizeof(s_tx_buf));
 }
 

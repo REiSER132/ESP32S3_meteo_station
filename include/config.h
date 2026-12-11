@@ -7,7 +7,8 @@
 #define I2C_PORT_NUM       0
 #define I2C_SDA_PIN        21
 #define I2C_SCL_PIN        22
-#define I2C_FREQ_HZ        1000000  // 1 MHz for 60 FPS OLED animations
+#define I2C_OLED_FREQ_HZ   800000   // 800 kHz for 60 FPS OLED on ESP32-WROOM
+#define I2C_SENSOR_FREQ_HZ 400000   // 400 kHz datasheet max for AHT20 & BMP280
 
 // I2C Addresses
 #define OLED_I2C_ADDR      0x3C
